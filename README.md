@@ -113,6 +113,16 @@ cp .env.example .env
 pnpm docker:stack
 ```
 
+### Deploy Frontend to Vercel
+
+The Studio UI (`apps/web`) is preconfigured for Vercel via [apps/web/vercel.json](./apps/web/vercel.json) and works publicly right away using browser-local preview mode (scripts, storyboards, depth-layer SVGs, and live 9:16 Remotion + R3F player).
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fceoofavengers-afk%2Fdepthforge-studio&root-directory=apps%2Fweb)
+
+1. Import `ceoofavengers-afk/depthforge-studio` in Vercel.
+2. Set **Root Directory** to `apps/web` (Vercel picks up `apps/web/vercel.json` automatically).
+3. *(Optional)* To enable server-side MP4 rendering, host `apps/api` with Docker (FFmpeg + Redis) on Railway/Render/Fly.io/Cloud Run and set `NEXT_PUBLIC_API_URL` in Vercel project settings.
+
 ### Use on Mobile (Installable PWA)
 
 DepthForge Studio ships as an installable Progressive Web App with a responsive mobile layout (compact header + bottom tab bar for **Preview**, **Prompt**, **Edit**, and **Export**).

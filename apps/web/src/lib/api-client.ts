@@ -14,10 +14,24 @@ import {
   type VoiceoverResult,
 } from "@depthforge/shared";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+const CONFIGURED_API_URL = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ?? "";
+
+function getApiBase(): string | null {
+  if (CONFIGURED_API_URL) return CONFIGURED_API_URL;
+  if (typeof window === "undefined") return "http://localhost:4000";
+  const host = window.location.hostname;
+  if (host === "localhost" || host === "127.0.0.1") {
+    return "http://localhost:4000";
+  }
+  return null;
+}
 
 async function safeJsonFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
+  const apiBase = getApiBase();
+  if (!apiBase) {
+    throw new Error("NO_BACKEND_CONFIGURED");
+  }
+  const res = await fetch(`${apiBase}${path}`, {
     ...init,
     headers: {
       "Content-Type": "application/json",
@@ -32,8 +46,10 @@ async function safeJsonFetch<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export async function checkApiHealth(): Promise<{ online: boolean; queueBackend?: string }> {
+  const apiBase = getApiBase();
+  if (!apiBase) return { online: false };
   try {
-    const res = await fetch(`${API_BASE}/api/v1/health`, { method: "GET" });
+    const res = await fetch(`${apiBase}/api/v1/health`, { method: "GET" });
     if (!res.ok) return { online: false };
     const data = (await res.json()) as { queueBackend?: string };
     return { online: true, queueBackend: data.queueBackend };
@@ -222,20 +238,68 @@ export async function apiGenerateVoiceover(payload: GenerateVoiceoverRequest): P
   }
 }
 
+function buildBrowserDepthSvgPair(payload: GenerateDepthLayersRequest): {
+  imageUrl: string;
+  depthMapUrl: string;
+} {
+  const style = MOTION_STYLES[payload.style];
+  const w = payload.width;
+  const h = payload.height;
+  const cx = Math.round(w * 0.5);
+  const cy = Math.round(h * 0.43);
+  const rgbSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><defs><radialGradient id="bg" cx="50%" cy="42%" r="72%"><stop offset="0%" stop-color="${style.bgSecondary}"/><stop offset="70%" stop-color="${style.bgBase}"/><stop offset="100%" stop-color="#050609"/></radialGradient><radialGradient id="orb" cx="35%" cy="30%" r="65%"><stop offset="0%" stop-color="#FFFBEB"/><stop offset="30%" stop-color="${style.accentPrimary}"/><stop offset="100%" stop-color="#080A0F"/></radialGradient></defs><rect width="${w}" height="${h}" fill="url(#bg)"/><circle cx="${cx}" cy="${cy}" r="360" fill="none" stroke="${style.accentSecondary}" stroke-opacity="0.35" stroke-width="3" stroke-dasharray="18 14"/><circle cx="${cx}" cy="${cy}" r="260" fill="none" stroke="${style.accentPrimary}" stroke-opacity="0.45" stroke-width="3"/><circle cx="${cx}" cy="${cy}" r="180" fill="url(#orb)" stroke="${style.accentSecondary}" stroke-opacity="0.7" stroke-width="3"/></svg>`;
+  const depthSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><defs><radialGradient id="df" cx="50%" cy="43%" r="58%"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="30%" stop-color="#CFCFCF"/><stop offset="62%" stop-color="#585858"/><stop offset="100%" stop-color="#050505"/></radialGradient></defs><rect width="${w}" height="${h}" fill="#050505"/><rect width="${w}" height="${h}" fill="url(#df)"/></svg>`;
+  return {
+    imageUrl: `data:image/svg+xml;utf8,${encodeURIComponent(rgbSvg)}`,
+    depthMapUrl: `data:image/svg+xml;utf8,${encodeURIComponent(depthSvg)}`,
+  };
+}
+
 export async function apiGenerateDepthLayers(
   payload: GenerateDepthLayersRequest
 ): Promise<GenerateDepthLayersResponse> {
-  return safeJsonFetch<GenerateDepthLayersResponse>("/api/v1/assets/depth-layers", {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
+  try {
+    return await safeJsonFetch<GenerateDepthLayersResponse>("/api/v1/assets/depth-layers", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    const pair = buildBrowserDepthSvgPair(payload);
+    return {
+      assetId: `local-dl-${Date.now().toString(36)}`,
+      sceneId: payload.sceneId,
+      prompt: payload.prompt,
+      imageUrl: pair.imageUrl,
+      depthMapUrl: pair.depthMapUrl,
+      imageProviderUsed: "browser-procedural-svg",
+      depthProviderUsed: "browser-procedural-depth",
+      width: payload.width,
+      height: payload.height,
+      seed: payload.seed,
+      parallaxRecommendations: {
+        displacementScale: 0.35,
+        midgroundZ: -2.0,
+        subjectZ: 0.1,
+        foregroundZ: 2.3,
+      },
+    };
+  }
 }
 
 export async function apiStartRender(payload: RenderVideoRequest): Promise<RenderJob> {
-  return safeJsonFetch<RenderJob>("/api/v1/render/video", {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
+  try {
+    return await safeJsonFetch<RenderJob>("/api/v1/render/video", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  } catch (err) {
+    if (err instanceof Error && err.message === "NO_BACKEND_CONFIGURED") {
+      throw new Error(
+        "Server-side MP4 export requires the Node/FFmpeg render API. Deploy apps/api (Docker/Railway/Render) and set NEXT_PUBLIC_API_URL in Vercel to enable MP4 downloads. All preview, script, storyboard, and depth-layer editing work live right here in your browser."
+      );
+    }
+    throw err;
+  }
 }
 
 export async function apiGetJob(id: string): Promise<RenderJob> {
