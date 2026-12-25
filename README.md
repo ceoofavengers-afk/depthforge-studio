@@ -113,6 +113,20 @@ cp .env.example .env
 pnpm docker:stack
 ```
 
+### Use on Mobile (Installable PWA)
+
+DepthForge Studio ships as an installable Progressive Web App with a responsive mobile layout (compact header + bottom tab bar for **Preview**, **Prompt**, **Edit**, and **Export**).
+
+1. **Over local Wi-Fi (quick preview):**
+   ```bash
+   pnpm --filter @depthforge/web dev:lan
+   ```
+   Open `http://<YOUR_COMPUTER_LAN_IP>:3000` on your phone (same Wi-Fi network). Set `NEXT_PUBLIC_API_URL=http://<YOUR_COMPUTER_LAN_IP>:4000` in `.env` if you also want mobile requests to hit your local API.
+   *(Note: Browsers require HTTPS or `localhost` to activate the Service Worker and native install banner.)*
+2. **Deployed HTTPS (full app install):**
+   - **Android (Chrome / Edge):** Open your deployed HTTPS URL → tap **Install** in the header (or browser menu → **Install app** / **Add to Home screen**).
+   - **iOS (Safari):** Open your deployed HTTPS URL → tap **Share** → **Add to Home Screen** → **Add** to launch fullscreen with the DepthForge icon and safe-area layout.
+
 ### Graceful Local Fallbacks
 
 Every external service degrades cleanly for zero-key development:

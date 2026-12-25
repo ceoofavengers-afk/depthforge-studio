@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import { Download, PlaySquare, Sliders, Sparkles } from "lucide-react";
 import {
   buildEstimatedWordTimestamps,
   DEMO_STORYBOARD,
@@ -64,6 +65,11 @@ export default function DepthForgeStudioPage() {
   const [renderError, setRenderError] = useState<string | null>(null);
   const [isQueuingRender, setIsQueuingRender] = useState(false);
   const [generatingDepthSceneId, setGeneratingDepthSceneId] = useState<string | null>(null);
+  const [mobileTab, setMobileTab] = useState<"preview" | "prompt" | "edit">("preview");
+  const [installPrompt, setInstallPrompt] = useState<{
+    prompt: () => Promise<void>;
+    userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+  } | null>(null);
 
   useEffect(() => {
     void checkApiHealth().then((status) => {
@@ -71,6 +77,42 @@ export default function DepthForgeStudioPage() {
       setQueueBackend(status.queueBackend);
     });
   }, []);
+
+  useEffect(() => {
+    // Support manifest shortcut URLs like /?view=prompt or /?view=preview
+    const params = new URLSearchParams(window.location.search);
+    const view = params.get("view");
+    if (view === "prompt" || view === "edit" || view === "preview") {
+      setMobileTab(view);
+    }
+
+    const handleBeforeInstall = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(
+        event as unknown as {
+          prompt: () => Promise<void>;
+          userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+        }
+      );
+    };
+    const handleAppInstalled = () => setInstallPrompt(null);
+
+    window.addEventListener("beforeinstallprompt", handleBeforeInstall);
+    window.addEventListener("appinstalled", handleAppInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
+      window.removeEventListener("appinstalled", handleAppInstalled);
+    };
+  }, []);
+
+  const handleInstallPwa = async () => {
+    if (!installPrompt) return;
+    await installPrompt.prompt();
+    const choice = await installPrompt.userChoice;
+    if (choice.outcome === "accepted") {
+      setInstallPrompt(null);
+    }
+  };
 
   // Poll GET /api/v1/jobs/:id while a render job is active
   useEffect(() => {
@@ -288,7 +330,7 @@ export default function DepthForgeStudioPage() {
   };
 
   return (
-    <div className="flex h-screen w-full flex-col overflow-hidden bg-obsidian text-ink">
+    <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-obsidian text-ink">
       <StudioHeader
         title={storyboard.title}
         fps={storyboard.fps}
@@ -296,6 +338,8 @@ export default function DepthForgeStudioPage() {
         showSafeAreas={showSafeAreas}
         apiOnline={apiOnline}
         queueBackend={queueBackend}
+        canInstallPwa={Boolean(installPrompt)}
+        onInstallPwa={() => void handleInstallPwa()}
         onTitleChange={(title) => setStoryboard((prev) => ({ ...prev, title }))}
         onFpsChange={handleFpsChange}
         onPlatformChange={handlePlatformChange}
@@ -304,46 +348,108 @@ export default function DepthForgeStudioPage() {
         isRendering={isQueuingRender}
       />
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
-        <PromptPanel
-          topic={topic}
-          tone={tone}
-          targetDurationSec={targetDurationSec}
-          styleId={storyboard.style}
-          voiceId={voiceId}
-          busyStep={busyStep}
-          onTopicChange={setTopic}
-          onToneChange={setTone}
-          onDurationChange={setTargetDurationSec}
-          onStyleChange={handleStyleChange}
-          onVoiceChange={setVoiceId}
-          onRunFullPipeline={() => void handleRunFullPipeline()}
-          onGenerateScript={() => void handleGenerateScript()}
-          onGenerateStoryboard={() => void handleGenerateStoryboard()}
-          onGenerateVoiceover={() => void handleGenerateVoiceover()}
-        />
+      <div className="flex min-h-0 flex-1 overflow-hidden lg:flex-row">
+        <div
+          className={`${
+            mobileTab === "prompt" ? "flex" : "hidden"
+          } min-h-0 w-full flex-1 lg:flex lg:w-auto lg:flex-none`}
+        >
+          <PromptPanel
+            topic={topic}
+            tone={tone}
+            targetDurationSec={targetDurationSec}
+            styleId={storyboard.style}
+            voiceId={voiceId}
+            busyStep={busyStep}
+            onTopicChange={setTopic}
+            onToneChange={setTone}
+            onDurationChange={setTargetDurationSec}
+            onStyleChange={handleStyleChange}
+            onVoiceChange={setVoiceId}
+            onRunFullPipeline={() => {
+              void handleRunFullPipeline().then(() => setMobileTab("preview"));
+            }}
+            onGenerateScript={() => void handleGenerateScript()}
+            onGenerateStoryboard={() => {
+              void handleGenerateStoryboard().then(() => setMobileTab("preview"));
+            }}
+            onGenerateVoiceover={() => void handleGenerateVoiceover()}
+          />
+        </div>
 
-        <PreviewStage
-          storyboard={storyboard}
-          words={words}
-          audioUrl={audioUrl}
-          showSafeAreas={showSafeAreas}
-          selectedSceneId={selectedSceneId}
-          onSelectScene={setSelectedSceneId}
-        />
+        <div
+          className={`${
+            mobileTab === "preview" ? "flex" : "hidden"
+          } min-h-0 min-w-0 flex-1 flex-col lg:flex`}
+        >
+          <PreviewStage
+            storyboard={storyboard}
+            words={words}
+            audioUrl={audioUrl}
+            showSafeAreas={showSafeAreas}
+            selectedSceneId={selectedSceneId}
+            onSelectScene={setSelectedSceneId}
+          />
+        </div>
 
-        <ScriptStoryboardEditor
-          scriptText={scriptText}
-          storyboard={storyboard}
-          selectedSceneId={selectedSceneId}
-          onScriptChange={setScriptText}
-          onSelectScene={setSelectedSceneId}
-          onUpdateScene={handleUpdateScene}
-          onUpdateCaptionStyle={handleUpdateCaptionStyle}
-          onGenerateDepthLayers={handleGenerateDepthLayers}
-          generatingDepthSceneId={generatingDepthSceneId}
-        />
+        <div
+          className={`${
+            mobileTab === "edit" ? "flex" : "hidden"
+          } min-h-0 w-full flex-1 lg:flex lg:w-auto lg:flex-none`}
+        >
+          <ScriptStoryboardEditor
+            scriptText={scriptText}
+            storyboard={storyboard}
+            selectedSceneId={selectedSceneId}
+            onScriptChange={setScriptText}
+            onSelectScene={setSelectedSceneId}
+            onUpdateScene={handleUpdateScene}
+            onUpdateCaptionStyle={handleUpdateCaptionStyle}
+            onGenerateDepthLayers={handleGenerateDepthLayers}
+            generatingDepthSceneId={generatingDepthSceneId}
+          />
+        </div>
       </div>
+
+      {/* Native-style mobile bottom navigation */}
+      <nav
+        aria-label="Mobile studio navigation"
+        className="pb-safe shrink-0 border-t border-hairline bg-surface lg:hidden"
+      >
+        <div className="grid h-14 grid-cols-4">
+          {[
+            { id: "preview" as const, label: "Preview", icon: PlaySquare },
+            { id: "prompt" as const, label: "Prompt", icon: Sparkles },
+            { id: "edit" as const, label: "Edit", icon: Sliders },
+          ].map(({ id, label, icon: Icon }) => {
+            const active = mobileTab === id;
+            return (
+              <button
+                key={id}
+                id={`mobile-tab-${id}`}
+                type="button"
+                onClick={() => setMobileTab(id)}
+                className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition ${
+                  active ? "text-amber-signal" : "text-muted hover:text-ink"
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                <span>{label}</span>
+              </button>
+            );
+          })}
+          <button
+            id="mobile-tab-export"
+            type="button"
+            disabled={isQueuingRender}
+            onClick={() => void handleExportMp4()}
+            className="flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-teal-signal transition active:scale-95 disabled:opacity-50"
+          >
+            <Download className="h-4 w-4" />
+            <span>{isQueuingRender ? "Queuing…" : "Export"}</span>
+          </button>
+        </div>
+      </nav>
 
       <RenderQueueModal
         job={activeJob}

@@ -58,11 +58,11 @@ export const PreviewStage: React.FC<PreviewStageProps> = ({
   };
 
   return (
-    <main className="flex min-w-0 flex-1 flex-col bg-obsidian">
+    <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-obsidian">
       {/* Live 9:16 Viewport */}
-      <div className="relative flex flex-1 items-center justify-center overflow-hidden p-4 lg:p-6">
-        <div className="flex flex-col items-center gap-3">
-          <div className="relative aspect-[9/16] h-[min(64vh,640px)] overflow-hidden rounded-[22px] border border-hairline bg-[#06070a] shadow-[0_24px_80px_rgba(0,0,0,0.65)]">
+      <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden px-3 py-3 sm:p-4 lg:p-6">
+        <div className="flex max-h-full w-full flex-col items-center gap-2.5 sm:gap-3">
+          <div className="relative aspect-[9/16] h-[min(54dvh,500px)] max-w-[92vw] overflow-hidden rounded-[20px] border border-hairline bg-[#06070a] shadow-[0_24px_80px_rgba(0,0,0,0.65)] sm:h-[min(60dvh,560px)] sm:rounded-[22px] lg:h-[min(64vh,640px)]">
             <Player
               ref={playerRef}
               component={ShortVideo25D as unknown as React.FC<Record<string, unknown>>}
@@ -86,12 +86,12 @@ export const PreviewStage: React.FC<PreviewStageProps> = ({
           </div>
 
           {/* Transport + Renderer Mode bar */}
-          <div className="flex items-center gap-2 rounded-lg border border-hairline bg-surface px-2.5 py-1.5">
+          <div className="flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-lg border border-hairline bg-surface px-2 py-1.5 sm:gap-2 sm:px-2.5">
             <button
               id="preview-play-btn"
               type="button"
               onClick={handleTogglePlay}
-              className="studio-btn-secondary px-2.5 py-1"
+              className="studio-btn-secondary min-h-[34px] px-2.5 py-1"
             >
               {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
               <span>{isPlaying ? "Pause" : "Play"}</span>
@@ -100,24 +100,25 @@ export const PreviewStage: React.FC<PreviewStageProps> = ({
               id="preview-restart-btn"
               type="button"
               onClick={handleRestart}
-              className="studio-btn-secondary px-2 py-1"
+              className="studio-btn-secondary min-h-[34px] px-2 py-1"
               title="Restart from frame 0"
+              aria-label="Restart from frame 0"
             >
               <RotateCcw className="h-3.5 w-3.5" />
             </button>
-            <div className="mx-1 h-4 w-px bg-hairline" />
+            <div className="mx-0.5 hidden h-4 w-px bg-hairline sm:block" />
             <div className="flex items-center gap-1 font-mono text-[11px] text-muted">
               <MonitorSmartphone className="h-3.5 w-3.5" />
               <span>{totalDurationSec.toFixed(1)}s</span>
               <span className="text-hairline">·</span>
               <span>{durationInFrames}f</span>
             </div>
-            <div className="mx-1 h-4 w-px bg-hairline" />
+            <div className="mx-0.5 hidden h-4 w-px bg-hairline sm:block" />
             <button
               id="toggle-webgl-mode-btn"
               type="button"
               onClick={() => setRenderMode((m) => (m === "webgl" ? "css-3d" : "webgl"))}
-              className={`studio-btn-secondary px-2.5 py-1 font-mono text-[11px] ${
+              className={`studio-btn-secondary min-h-[34px] px-2.5 py-1 font-mono text-[11px] ${
                 renderMode === "webgl" ? "border-teal-signal/60 text-teal-signal" : ""
               }`}
               title="Switch between React Three Fiber WebGL and CSS 3D safe preview"
@@ -130,15 +131,15 @@ export const PreviewStage: React.FC<PreviewStageProps> = ({
       </div>
 
       {/* Compact Multi-Track Scene Timeline */}
-      <div className="shrink-0 border-t border-hairline bg-surface px-4 py-3">
-        <div className="mb-2 flex items-center justify-between">
-          <div className="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.09em] text-muted">
+      <div className="shrink-0 border-t border-hairline bg-surface px-3 py-2.5 sm:px-4 sm:py-3">
+        <div className="mb-1.5 flex items-center justify-between gap-2 sm:mb-2">
+          <div className="flex items-center gap-2.5 font-mono text-[10px] uppercase tracking-[0.09em] text-muted sm:gap-3">
             <span className="text-ink">Timeline</span>
             <span>{storyboard.scenes.length} scenes</span>
-            <span>{words.length} timed words</span>
+            <span className="hidden sm:inline">{words.length} timed words</span>
             {audioUrl ? <span className="text-teal-signal">Audio Ready</span> : null}
           </div>
-          <span className="font-mono text-[10px] text-muted">
+          <span className="hidden font-mono text-[10px] text-muted sm:inline">
             Click a scene clip to seek preview
           </span>
         </div>

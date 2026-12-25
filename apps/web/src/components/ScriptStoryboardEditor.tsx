@@ -55,7 +55,7 @@ export const ScriptStoryboardEditor: React.FC<ScriptStoryboardEditorProps> = ({
   const camEnd = activeScene?.cameraKeyframes[activeScene.cameraKeyframes.length - 1];
 
   return (
-    <aside className="flex h-full w-full flex-col border-l border-hairline bg-surface lg:w-[340px] lg:shrink-0">
+    <aside className="flex h-full w-full flex-col bg-surface lg:w-[340px] lg:shrink-0 lg:border-l lg:border-hairline">
       {/* Tab switcher */}
       <div className="flex shrink-0 border-b border-hairline px-2 pt-2">
         {[

@@ -55,7 +55,7 @@ export const PromptPanel: React.FC<PromptPanelProps> = ({
   const isBusy = busyStep !== null;
 
   return (
-    <aside className="flex h-full w-full flex-col gap-5 overflow-y-auto border-r border-hairline bg-surface p-4 lg:w-[310px] lg:shrink-0">
+    <aside className="flex h-full w-full flex-col gap-5 overflow-y-auto bg-surface p-4 pb-8 lg:w-[310px] lg:shrink-0 lg:border-r lg:border-hairline lg:pb-4">
       {/* Topic prompt */}
       <section className="space-y-2.5">
         <div className="flex items-center justify-between">
