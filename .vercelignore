@@ -1,0 +1,14 @@
+node_modules
+.next
+dist
+.turbo
+renders
+tmp
+models
+.git
+.env
+.env.local
+*.mp4
+*.wav
+*.mp3
+*.log
