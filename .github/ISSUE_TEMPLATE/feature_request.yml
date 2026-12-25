@@ -1,0 +1,20 @@
+name: Feature Request
+description: Propose a new motion preset, provider adapter, or studio feature
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like to add or improve?
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - "Remotion / Three.js Engine (@depthforge/remotion-engine)"
+        - "API / Render Pipeline (@depthforge/api)"
+        - "Studio UI (@depthforge/web)"
+        - "Shared Schemas (@depthforge/shared)"
+        - "Docker / Deployment"

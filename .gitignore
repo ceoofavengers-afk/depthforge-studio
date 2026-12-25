@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Builds & caches
+dist/
+.next/
+.turbo/
+out/
+*.tsbuildinfo
+apps/web/next-env.d.ts
+
+# Runtime media & model artifacts
+renders/
+tmp/
+models/
+*.mp4
+*.wav
+*.mp3
+
+# Env, IDE & logs
+.env
+.env.local
+.env.*.local
+*.log
+.DS_Store
+.vscode/
+.idea/

@@ -1,0 +1,71 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: depthforge-redis
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: depthforge-api
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      API_PORT: "4000"
+      REDIS_URL: "redis://redis:6379"
+      USE_REDIS_QUEUE: "true"
+      CORS_ORIGIN: "http://localhost:3000"
+      RENDER_OUTPUT_DIR: "/app/renders"
+      TEMP_WORK_DIR: "/app/tmp"
+      FFMPEG_BIN: "ffmpeg"
+      FFPROBE_BIN: "ffprobe"
+    ports:
+      - "4000:4000"
+    volumes:
+      - renders_data:/app/renders
+
+  worker:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: depthforge-worker
+    command: ["pnpm", "--filter", "@depthforge/api", "worker"]
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      REDIS_URL: "redis://redis:6379"
+      USE_REDIS_QUEUE: "true"
+      RENDER_OUTPUT_DIR: "/app/renders"
+      TEMP_WORK_DIR: "/app/tmp"
+      FFMPEG_BIN: "ffmpeg"
+      FFPROBE_BIN: "ffprobe"
+    volumes:
+      - renders_data:/app/renders
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    container_name: depthforge-web
+    depends_on:
+      - api
+    environment:
+      NEXT_PUBLIC_API_URL: "http://localhost:4000"
+    ports:
+      - "3000:3000"
+
+volumes:
+  redis_data:
+  renders_data:

@@ -1,0 +1,64 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  --studio-bg: #0b0c0f;
+  --studio-surface: #12141a;
+  --studio-elevated: #181b23;
+  --studio-border: #242834;
+  --studio-ink: #f2f4f8;
+  --studio-muted: #8c93a6;
+  --studio-amber: #f59e0b;
+  --studio-cyan: #22d3ee;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background-color: var(--studio-bg);
+  color: var(--studio-ink);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Precision scrollbars for studio sidebars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2a2f3d;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3a4154;
+}
+
+.studio-input {
+  @apply w-full rounded-md border border-hairline bg-obsidian px-3 py-2 text-sm text-ink placeholder:text-muted/60 outline-none transition focus:border-amber-signal/70;
+}
+
+.studio-label {
+  @apply block text-[11px] font-medium uppercase tracking-[0.08em] text-muted;
+}
+
+.studio-btn-secondary {
+  @apply inline-flex items-center justify-center gap-1.5 rounded-md border border-hairline bg-elevated px-3 py-1.5 text-xs font-medium text-ink transition hover:border-muted/50 hover:bg-[#1e222d] disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+.studio-btn-primary {
+  @apply inline-flex items-center justify-center gap-1.5 rounded-md bg-amber-signal px-3.5 py-1.5 text-xs font-semibold text-obsidian transition hover:bg-[#fbbf24] disabled:cursor-not-allowed disabled:opacity-50;
+}

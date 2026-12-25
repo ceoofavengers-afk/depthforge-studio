@@ -1,0 +1,27 @@
+{
+  "name": "depthforge-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Production-grade full-stack 2.5D Animated Text-to-Video Generator (9:16 Reels / Shorts / TikTok) powered by Next.js, Remotion, React Three Fiber, BullMQ/Redis, Kokoro/Edge-TTS, Whisper, and FFmpeg.",
+  "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "dev:web": "pnpm --filter @depthforge/web dev",
+    "dev:api": "pnpm --filter @depthforge/api dev",
+    "dev:worker": "pnpm --filter @depthforge/api worker",
+    "build": "pnpm -r --workspace-concurrency=1 build",
+    "build:turbo": "turbo run build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "clean": "turbo run clean && rm -rf node_modules",
+    "docker:up": "docker compose up -d redis",
+    "docker:stack": "docker compose up --build"
+  },
+  "devDependencies": {
+    "turbo": "^2.4.4",
+    "typescript": "^5.7.3"
+  }
+}
