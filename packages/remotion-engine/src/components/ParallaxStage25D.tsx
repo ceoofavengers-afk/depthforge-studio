@@ -568,6 +568,27 @@ const Css25DStageFallback: React.FC<{
   );
 };
 
+class WebGLErrorBoundary extends React.Component<
+  { fallback: React.ReactNode; children: React.ReactNode },
+  { hasError: boolean }
+> {
+  constructor(props: { fallback: React.ReactNode; children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError(): { hasError: boolean } {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return this.props.fallback;
+    }
+    return this.props.children;
+  }
+}
+
 export const ParallaxStage25D: React.FC<ParallaxStage25DProps> = ({
   scene,
   styleId,
@@ -585,6 +606,9 @@ export const ParallaxStage25D: React.FC<ParallaxStage25DProps> = ({
 
   const cam = evaluateCameraRig(scene.cameraKeyframes, progress);
   const styleSpec = MOTION_STYLES[styleId];
+  const fallback = (
+    <Css25DStageFallback scene={scene} styleId={styleId} progress={progress} timeSec={timeSec} />
+  );
 
   return (
     <div
@@ -598,16 +622,18 @@ export const ParallaxStage25D: React.FC<ParallaxStage25DProps> = ({
       }}
     >
       {useWebGL ? (
-        <Canvas
-          dpr={[1, 1.5]}
-          camera={{ position: [cam.x, cam.y, cam.z], fov: cam.fov, near: 0.1, far: 100 }}
-          gl={{ antialias: true, preserveDrawingBuffer: true, powerPreference: "high-performance" }}
-          style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
-        >
-          <SceneGraph3D scene={scene} progress={progress} timeSec={timeSec} />
-        </Canvas>
+        <WebGLErrorBoundary fallback={fallback}>
+          <Canvas
+            dpr={[1, 1.5]}
+            camera={{ position: [cam.x, cam.y, cam.z], fov: cam.fov, near: 0.1, far: 100 }}
+            gl={{ antialias: true, preserveDrawingBuffer: true, powerPreference: "high-performance" }}
+            style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
+          >
+            <SceneGraph3D scene={scene} progress={progress} timeSec={timeSec} />
+          </Canvas>
+        </WebGLErrorBoundary>
       ) : (
-        <Css25DStageFallback scene={scene} styleId={styleId} progress={progress} timeSec={timeSec} />
+        fallback
       )}
 
       {/* Volumetric god-ray cone overlay */}
