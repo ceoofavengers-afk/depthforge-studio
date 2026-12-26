@@ -4,9 +4,11 @@ import React from "react";
 import { Download, ShieldCheck, SlidersHorizontal, Smartphone } from "lucide-react";
 import type { PlatformPreset, VideoFps } from "@depthforge/shared";
 
+export type StudioMode = "director" | "ai-video" | "studio-25d";
+
 interface StudioHeaderProps {
-  studioMode: "ai-video" | "studio-25d";
-  onStudioModeChange: (mode: "ai-video" | "studio-25d") => void;
+  studioMode: StudioMode;
+  onStudioModeChange: (mode: StudioMode) => void;
   title: string;
   fps: VideoFps;
   platform: PlatformPreset;
@@ -44,7 +46,7 @@ export const StudioHeader: React.FC<StudioHeaderProps> = ({
   return (
     <header className="pt-safe shrink-0 border-b border-hairline bg-surface">
       <div className="flex h-14 items-center justify-between gap-2 px-3 sm:gap-4 sm:px-4">
-        {/* Brand + Mode Switcher */}
+        {/* Brand + 3-Mode Switcher */}
         <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
           <img
             src="/icons/icon-192.png"
@@ -52,30 +54,29 @@ export const StudioHeader: React.FC<StudioHeaderProps> = ({
             className="h-8 w-8 shrink-0 rounded-lg border border-hairline object-cover"
           />
           <div className="flex shrink-0 items-center rounded-md border border-hairline bg-obsidian p-0.5 text-[11px] font-medium">
-            <button
-              id="mode-ai-video-btn"
-              type="button"
-              onClick={() => onStudioModeChange("ai-video")}
-              className={`rounded px-2.5 py-1 transition ${
-                studioMode === "ai-video"
-                  ? "bg-amber-signal font-semibold text-obsidian"
-                  : "text-muted hover:text-ink"
-              }`}
-            >
-              AI Video
-            </button>
-            <button
-              id="mode-25d-studio-btn"
-              type="button"
-              onClick={() => onStudioModeChange("studio-25d")}
-              className={`rounded px-2.5 py-1 transition ${
-                studioMode === "studio-25d"
-                  ? "bg-elevated font-semibold text-ink"
-                  : "text-muted hover:text-ink"
-              }`}
-            >
-              2.5D Studio
-            </button>
+            {(
+              [
+                { id: "director", label: "Director" },
+                { id: "ai-video", label: "Single" },
+                { id: "studio-25d", label: "2.5D" },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                id={`mode-${tab.id}-btn`}
+                type="button"
+                onClick={() => onStudioModeChange(tab.id)}
+                className={`rounded px-2.5 py-1 transition sm:px-3 ${
+                  studioMode === tab.id
+                    ? tab.id === "director"
+                      ? "bg-amber-signal font-semibold text-obsidian"
+                      : "bg-elevated font-semibold text-ink"
+                    : "text-muted hover:text-ink"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
 
           {studioMode === "studio-25d" && (
@@ -145,7 +146,9 @@ export const StudioHeader: React.FC<StudioHeaderProps> = ({
             </>
           ) : (
             <div className="hidden items-center gap-1.5 rounded-md border border-hairline bg-obsidian px-2.5 py-1 font-mono text-[11px] text-muted sm:flex">
-              <span className="text-ink">Higgsfield Mode</span>
+              <span className="text-ink">
+                {studioMode === "director" ? "Autonomous Multi-Shot" : "Single Shot"}
+              </span>
               <span className="text-hairline">·</span>
               <span className="text-teal-signal">Kling · Hailuo · Wan</span>
             </div>

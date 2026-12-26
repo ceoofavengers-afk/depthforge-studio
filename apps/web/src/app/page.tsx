@@ -15,11 +15,12 @@ import {
   type VisualStyleId,
 } from "@depthforge/shared";
 import dynamic from "next/dynamic";
-import { StudioHeader } from "@/components/StudioHeader";
+import { StudioHeader, type StudioMode } from "@/components/StudioHeader";
 import { PromptPanel, type ScriptTone } from "@/components/PromptPanel";
 import { ScriptStoryboardEditor } from "@/components/ScriptStoryboardEditor";
 import { RenderQueueModal } from "@/components/RenderQueueModal";
 import { HiggsfieldStudio } from "@/components/HiggsfieldStudio";
+import { AutonomousDirector } from "@/components/AutonomousDirector";
 
 const PreviewStage = dynamic(
   () => import("@/components/PreviewStage").then((mod) => mod.PreviewStage),
@@ -67,7 +68,7 @@ export default function DepthForgeStudioPage() {
   const [isQueuingRender, setIsQueuingRender] = useState(false);
   const [generatingDepthSceneId, setGeneratingDepthSceneId] = useState<string | null>(null);
   const [mobileTab, setMobileTab] = useState<"preview" | "prompt" | "edit">("preview");
-  const [studioMode, setStudioMode] = useState<"ai-video" | "studio-25d">("ai-video");
+  const [studioMode, setStudioMode] = useState<StudioMode>("director");
   const [installPrompt, setInstallPrompt] = useState<{
     prompt: () => Promise<void>;
     userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
@@ -352,7 +353,9 @@ export default function DepthForgeStudioPage() {
         isRendering={isQueuingRender}
       />
 
-      {studioMode === "ai-video" ? (
+      {studioMode === "director" ? (
+        <AutonomousDirector />
+      ) : studioMode === "ai-video" ? (
         <HiggsfieldStudio />
       ) : (
         <>
