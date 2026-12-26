@@ -19,6 +19,7 @@ import { StudioHeader } from "@/components/StudioHeader";
 import { PromptPanel, type ScriptTone } from "@/components/PromptPanel";
 import { ScriptStoryboardEditor } from "@/components/ScriptStoryboardEditor";
 import { RenderQueueModal } from "@/components/RenderQueueModal";
+import { HiggsfieldStudio } from "@/components/HiggsfieldStudio";
 
 const PreviewStage = dynamic(
   () => import("@/components/PreviewStage").then((mod) => mod.PreviewStage),
@@ -66,6 +67,7 @@ export default function DepthForgeStudioPage() {
   const [isQueuingRender, setIsQueuingRender] = useState(false);
   const [generatingDepthSceneId, setGeneratingDepthSceneId] = useState<string | null>(null);
   const [mobileTab, setMobileTab] = useState<"preview" | "prompt" | "edit">("preview");
+  const [studioMode, setStudioMode] = useState<"ai-video" | "studio-25d">("ai-video");
   const [installPrompt, setInstallPrompt] = useState<{
     prompt: () => Promise<void>;
     userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
@@ -332,6 +334,8 @@ export default function DepthForgeStudioPage() {
   return (
     <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-obsidian text-ink">
       <StudioHeader
+        studioMode={studioMode}
+        onStudioModeChange={setStudioMode}
         title={storyboard.title}
         fps={storyboard.fps}
         platform={storyboard.platform}
@@ -348,117 +352,123 @@ export default function DepthForgeStudioPage() {
         isRendering={isQueuingRender}
       />
 
-      <div className="flex min-h-0 flex-1 overflow-hidden lg:flex-row">
-        <div
-          className={`${
-            mobileTab === "prompt" ? "flex" : "hidden"
-          } min-h-0 w-full flex-1 lg:flex lg:w-auto lg:flex-none`}
-        >
-          <PromptPanel
-            topic={topic}
-            tone={tone}
-            targetDurationSec={targetDurationSec}
-            styleId={storyboard.style}
-            voiceId={voiceId}
-            busyStep={busyStep}
-            onTopicChange={setTopic}
-            onToneChange={setTone}
-            onDurationChange={setTargetDurationSec}
-            onStyleChange={handleStyleChange}
-            onVoiceChange={setVoiceId}
-            onRunFullPipeline={() => {
-              void handleRunFullPipeline().then(() => setMobileTab("preview"));
-            }}
-            onGenerateScript={() => void handleGenerateScript()}
-            onGenerateStoryboard={() => {
-              void handleGenerateStoryboard().then(() => setMobileTab("preview"));
-            }}
-            onGenerateVoiceover={() => void handleGenerateVoiceover()}
-          />
-        </div>
+      {studioMode === "ai-video" ? (
+        <HiggsfieldStudio />
+      ) : (
+        <>
+          <div className="flex min-h-0 flex-1 overflow-hidden lg:flex-row">
+            <div
+              className={`${
+                mobileTab === "prompt" ? "flex" : "hidden"
+              } min-h-0 w-full flex-1 lg:flex lg:w-auto lg:flex-none`}
+            >
+              <PromptPanel
+                topic={topic}
+                tone={tone}
+                targetDurationSec={targetDurationSec}
+                styleId={storyboard.style}
+                voiceId={voiceId}
+                busyStep={busyStep}
+                onTopicChange={setTopic}
+                onToneChange={setTone}
+                onDurationChange={setTargetDurationSec}
+                onStyleChange={handleStyleChange}
+                onVoiceChange={setVoiceId}
+                onRunFullPipeline={() => {
+                  void handleRunFullPipeline().then(() => setMobileTab("preview"));
+                }}
+                onGenerateScript={() => void handleGenerateScript()}
+                onGenerateStoryboard={() => {
+                  void handleGenerateStoryboard().then(() => setMobileTab("preview"));
+                }}
+                onGenerateVoiceover={() => void handleGenerateVoiceover()}
+              />
+            </div>
 
-        <div
-          className={`${
-            mobileTab === "preview" ? "flex" : "hidden"
-          } min-h-0 min-w-0 flex-1 flex-col lg:flex`}
-        >
-          <PreviewStage
-            storyboard={storyboard}
-            words={words}
-            audioUrl={audioUrl}
-            showSafeAreas={showSafeAreas}
-            selectedSceneId={selectedSceneId}
-            onSelectScene={setSelectedSceneId}
-          />
-        </div>
+            <div
+              className={`${
+                mobileTab === "preview" ? "flex" : "hidden"
+              } min-h-0 min-w-0 flex-1 flex-col lg:flex`}
+            >
+              <PreviewStage
+                storyboard={storyboard}
+                words={words}
+                audioUrl={audioUrl}
+                showSafeAreas={showSafeAreas}
+                selectedSceneId={selectedSceneId}
+                onSelectScene={setSelectedSceneId}
+              />
+            </div>
 
-        <div
-          className={`${
-            mobileTab === "edit" ? "flex" : "hidden"
-          } min-h-0 w-full flex-1 lg:flex lg:w-auto lg:flex-none`}
-        >
-          <ScriptStoryboardEditor
-            scriptText={scriptText}
-            storyboard={storyboard}
-            selectedSceneId={selectedSceneId}
-            onScriptChange={setScriptText}
-            onSelectScene={setSelectedSceneId}
-            onUpdateScene={handleUpdateScene}
-            onUpdateCaptionStyle={handleUpdateCaptionStyle}
-            onGenerateDepthLayers={handleGenerateDepthLayers}
-            generatingDepthSceneId={generatingDepthSceneId}
-          />
-        </div>
-      </div>
+            <div
+              className={`${
+                mobileTab === "edit" ? "flex" : "hidden"
+              } min-h-0 w-full flex-1 lg:flex lg:w-auto lg:flex-none`}
+            >
+              <ScriptStoryboardEditor
+                scriptText={scriptText}
+                storyboard={storyboard}
+                selectedSceneId={selectedSceneId}
+                onScriptChange={setScriptText}
+                onSelectScene={setSelectedSceneId}
+                onUpdateScene={handleUpdateScene}
+                onUpdateCaptionStyle={handleUpdateCaptionStyle}
+                onGenerateDepthLayers={handleGenerateDepthLayers}
+                generatingDepthSceneId={generatingDepthSceneId}
+              />
+            </div>
+          </div>
 
-      {/* Native-style mobile bottom navigation */}
-      <nav
-        aria-label="Mobile studio navigation"
-        className="pb-safe shrink-0 border-t border-hairline bg-surface lg:hidden"
-      >
-        <div className="grid h-14 grid-cols-4">
-          {[
-            { id: "preview" as const, label: "Preview", icon: PlaySquare },
-            { id: "prompt" as const, label: "Prompt", icon: Sparkles },
-            { id: "edit" as const, label: "Edit", icon: Sliders },
-          ].map(({ id, label, icon: Icon }) => {
-            const active = mobileTab === id;
-            return (
-              <button
-                key={id}
-                id={`mobile-tab-${id}`}
-                type="button"
-                onClick={() => setMobileTab(id)}
-                className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition ${
-                  active ? "text-amber-signal" : "text-muted hover:text-ink"
-                }`}
-              >
-                <Icon className="h-4 w-4" />
-                <span>{label}</span>
-              </button>
-            );
-          })}
-          <button
-            id="mobile-tab-export"
-            type="button"
-            disabled={isQueuingRender}
-            onClick={() => void handleExportMp4()}
-            className="flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-teal-signal transition active:scale-95 disabled:opacity-50"
+          {/* Native-style mobile bottom navigation */}
+          <nav
+            aria-label="Mobile studio navigation"
+            className="pb-safe shrink-0 border-t border-hairline bg-surface lg:hidden"
           >
-            <Download className="h-4 w-4" />
-            <span>{isQueuingRender ? "Queuing…" : "Export"}</span>
-          </button>
-        </div>
-      </nav>
+            <div className="grid h-14 grid-cols-4">
+              {[
+                { id: "preview" as const, label: "Preview", icon: PlaySquare },
+                { id: "prompt" as const, label: "Prompt", icon: Sparkles },
+                { id: "edit" as const, label: "Edit", icon: Sliders },
+              ].map(({ id, label, icon: Icon }) => {
+                const active = mobileTab === id;
+                return (
+                  <button
+                    key={id}
+                    id={`mobile-tab-${id}`}
+                    type="button"
+                    onClick={() => setMobileTab(id)}
+                    className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition ${
+                      active ? "text-amber-signal" : "text-muted hover:text-ink"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+              <button
+                id="mobile-tab-export"
+                type="button"
+                disabled={isQueuingRender}
+                onClick={() => void handleExportMp4()}
+                className="flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-teal-signal transition active:scale-95 disabled:opacity-50"
+              >
+                <Download className="h-4 w-4" />
+                <span>{isQueuingRender ? "Queuing…" : "Export"}</span>
+              </button>
+            </div>
+          </nav>
 
-      <RenderQueueModal
-        job={activeJob}
-        error={renderError}
-        onClose={() => {
-          setActiveJob(null);
-          setRenderError(null);
-        }}
-      />
+          <RenderQueueModal
+            job={activeJob}
+            error={renderError}
+            onClose={() => {
+              setActiveJob(null);
+              setRenderError(null);
+            }}
+          />
+        </>
+      )}
     </div>
   );
 }

@@ -5,6 +5,8 @@ import { Download, ShieldCheck, SlidersHorizontal, Smartphone } from "lucide-rea
 import type { PlatformPreset, VideoFps } from "@depthforge/shared";
 
 interface StudioHeaderProps {
+  studioMode: "ai-video" | "studio-25d";
+  onStudioModeChange: (mode: "ai-video" | "studio-25d") => void;
   title: string;
   fps: VideoFps;
   platform: PlatformPreset;
@@ -22,6 +24,8 @@ interface StudioHeaderProps {
 }
 
 export const StudioHeader: React.FC<StudioHeaderProps> = ({
+  studioMode,
+  onStudioModeChange,
   title,
   fps,
   platform,
@@ -40,76 +44,112 @@ export const StudioHeader: React.FC<StudioHeaderProps> = ({
   return (
     <header className="pt-safe shrink-0 border-b border-hairline bg-surface">
       <div className="flex h-14 items-center justify-between gap-2 px-3 sm:gap-4 sm:px-4">
-        {/* Brand + Project Title */}
+        {/* Brand + Mode Switcher */}
         <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
           <img
             src="/icons/icon-192.png"
             alt="DepthForge"
             className="h-8 w-8 shrink-0 rounded-lg border border-hairline object-cover"
           />
-          <div className="flex min-w-0 items-center gap-1.5 text-sm sm:gap-2">
-            <span className="hidden font-display font-semibold tracking-tight text-ink sm:inline">
-              DepthForge
-            </span>
-            <span className="hidden text-hairline sm:inline">/</span>
-            <input
-              id="project-title-input"
-              aria-label="Project title"
-              value={title}
-              onChange={(e) => onTitleChange(e.target.value)}
-              className="w-full min-w-0 max-w-[160px] truncate rounded bg-transparent px-1.5 py-1 text-sm font-medium text-ink outline-none transition hover:bg-elevated focus:bg-obsidian focus:ring-1 focus:ring-amber-signal/60 sm:max-w-[240px]"
-            />
+          <div className="flex shrink-0 items-center rounded-md border border-hairline bg-obsidian p-0.5 text-[11px] font-medium">
+            <button
+              id="mode-ai-video-btn"
+              type="button"
+              onClick={() => onStudioModeChange("ai-video")}
+              className={`rounded px-2.5 py-1 transition ${
+                studioMode === "ai-video"
+                  ? "bg-amber-signal font-semibold text-obsidian"
+                  : "text-muted hover:text-ink"
+              }`}
+            >
+              AI Video
+            </button>
+            <button
+              id="mode-25d-studio-btn"
+              type="button"
+              onClick={() => onStudioModeChange("studio-25d")}
+              className={`rounded px-2.5 py-1 transition ${
+                studioMode === "studio-25d"
+                  ? "bg-elevated font-semibold text-ink"
+                  : "text-muted hover:text-ink"
+              }`}
+            >
+              2.5D Studio
+            </button>
           </div>
+
+          {studioMode === "studio-25d" && (
+            <div className="hidden min-w-0 items-center gap-1.5 text-sm md:flex">
+              <span className="text-hairline">/</span>
+              <input
+                id="project-title-input"
+                aria-label="Project title"
+                value={title}
+                onChange={(e) => onTitleChange(e.target.value)}
+                className="w-full min-w-0 max-w-[200px] truncate rounded bg-transparent px-1.5 py-1 text-sm font-medium text-ink outline-none transition hover:bg-elevated focus:bg-obsidian focus:ring-1 focus:ring-amber-signal/60"
+              />
+            </div>
+          )}
         </div>
 
         {/* Controls */}
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          {/* Spec readout */}
-          <div className="hidden items-center gap-1.5 rounded-md border border-hairline bg-obsidian px-2.5 py-1 font-mono text-[11px] text-muted xl:flex">
-            <span className="text-ink">1080×1920</span>
-            <span className="text-hairline">·</span>
-            <span>9:16</span>
-            <span className="text-hairline">·</span>
-            <span className={apiOnline ? "text-teal-signal" : "text-amber-signal"}>
-              {apiOnline ? `API ${queueBackend === "bullmq-redis" ? "REDIS" : "LOCAL"}` : "PREVIEW MODE"}
-            </span>
-          </div>
+          {studioMode === "studio-25d" ? (
+            <>
+              {/* Spec readout */}
+              <div className="hidden items-center gap-1.5 rounded-md border border-hairline bg-obsidian px-2.5 py-1 font-mono text-[11px] text-muted xl:flex">
+                <span className="text-ink">1080×1920</span>
+                <span className="text-hairline">·</span>
+                <span>9:16</span>
+                <span className="text-hairline">·</span>
+                <span className={apiOnline ? "text-teal-signal" : "text-amber-signal"}>
+                  {apiOnline ? `API ${queueBackend === "bullmq-redis" ? "REDIS" : "LOCAL"}` : "PREVIEW MODE"}
+                </span>
+              </div>
 
-          {/* FPS Toggle (hidden on narrow phones; accessible in Prompt/Settings) */}
-          <div className="hidden items-center rounded-md border border-hairline bg-obsidian p-0.5 font-mono text-[11px] sm:flex">
-            {([30, 60] as VideoFps[]).map((value) => (
-              <button
-                key={value}
-                id={`fps-toggle-${value}`}
-                type="button"
-                onClick={() => onFpsChange(value)}
-                className={`rounded px-2 py-1 transition ${
-                  fps === value
-                    ? "bg-elevated font-semibold text-amber-signal"
-                    : "text-muted hover:text-ink"
-                }`}
-              >
-                {value}fps
-              </button>
-            ))}
-          </div>
+              {/* FPS Toggle */}
+              <div className="hidden items-center rounded-md border border-hairline bg-obsidian p-0.5 font-mono text-[11px] sm:flex">
+                {([30, 60] as VideoFps[]).map((value) => (
+                  <button
+                    key={value}
+                    id={`fps-toggle-${value}`}
+                    type="button"
+                    onClick={() => onFpsChange(value)}
+                    className={`rounded px-2 py-1 transition ${
+                      fps === value
+                        ? "bg-elevated font-semibold text-amber-signal"
+                        : "text-muted hover:text-ink"
+                    }`}
+                  >
+                    {value}fps
+                  </button>
+                ))}
+              </div>
 
-          {/* Platform Safe Area selector */}
-          <div className="hidden items-center gap-1.5 md:flex">
-            <SlidersHorizontal className="h-3.5 w-3.5 text-muted" />
-            <select
-              id="platform-preset-select"
-              aria-label="Platform safe area preset"
-              value={platform}
-              onChange={(e) => onPlatformChange(e.target.value as PlatformPreset)}
-              className="rounded-md border border-hairline bg-obsidian px-2 py-1 text-xs text-ink outline-none focus:border-amber-signal/70"
-            >
-              <option value="universal">Universal 9:16</option>
-              <option value="reels">IG Reels</option>
-              <option value="shorts">YT Shorts</option>
-              <option value="tiktok">TikTok</option>
-            </select>
-          </div>
+              {/* Platform Safe Area selector */}
+              <div className="hidden items-center gap-1.5 md:flex">
+                <SlidersHorizontal className="h-3.5 w-3.5 text-muted" />
+                <select
+                  id="platform-preset-select"
+                  aria-label="Platform safe area preset"
+                  value={platform}
+                  onChange={(e) => onPlatformChange(e.target.value as PlatformPreset)}
+                  className="rounded-md border border-hairline bg-obsidian px-2 py-1 text-xs text-ink outline-none focus:border-amber-signal/70"
+                >
+                  <option value="universal">Universal 9:16</option>
+                  <option value="reels">IG Reels</option>
+                  <option value="shorts">YT Shorts</option>
+                  <option value="tiktok">TikTok</option>
+                </select>
+              </div>
+            </>
+          ) : (
+            <div className="hidden items-center gap-1.5 rounded-md border border-hairline bg-obsidian px-2.5 py-1 font-mono text-[11px] text-muted sm:flex">
+              <span className="text-ink">Higgsfield Mode</span>
+              <span className="text-hairline">·</span>
+              <span className="text-teal-signal">Kling · Hailuo · Wan</span>
+            </div>
+          )}
 
           {canInstallPwa && onInstallPwa && (
             <button
@@ -125,30 +165,34 @@ export const StudioHeader: React.FC<StudioHeaderProps> = ({
             </button>
           )}
 
-          <button
-            id="toggle-safe-areas-btn"
-            type="button"
-            onClick={onToggleSafeAreas}
-            aria-label="Toggle 9:16 safe area guides"
-            className={`studio-btn-secondary px-2 py-1.5 sm:px-3 ${
-              showSafeAreas ? "border-teal-signal/60 text-teal-signal" : ""
-            }`}
-          >
-            <ShieldCheck className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Safe Zone</span>
-          </button>
+          {studioMode === "studio-25d" && (
+            <>
+              <button
+                id="toggle-safe-areas-btn"
+                type="button"
+                onClick={onToggleSafeAreas}
+                aria-label="Toggle 9:16 safe area guides"
+                className={`studio-btn-secondary px-2 py-1.5 sm:px-3 ${
+                  showSafeAreas ? "border-teal-signal/60 text-teal-signal" : ""
+                }`}
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Safe Zone</span>
+              </button>
 
-          <button
-            id="export-mp4-btn"
-            type="button"
-            onClick={onExportMp4}
-            disabled={isRendering}
-            className="studio-btn-primary px-2.5 py-1.5 sm:px-3.5"
-          >
-            <Download className="h-3.5 w-3.5" />
-            <span className="sm:hidden">{isRendering ? "…" : "Export"}</span>
-            <span className="hidden sm:inline">{isRendering ? "Queuing…" : "Export MP4"}</span>
-          </button>
+              <button
+                id="export-mp4-btn"
+                type="button"
+                onClick={onExportMp4}
+                disabled={isRendering}
+                className="studio-btn-primary px-2.5 py-1.5 sm:px-3.5"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span className="sm:hidden">{isRendering ? "…" : "Export"}</span>
+                <span className="hidden sm:inline">{isRendering ? "Queuing…" : "Export MP4"}</span>
+              </button>
+            </>
+          )}
         </div>
       </div>
     </header>
